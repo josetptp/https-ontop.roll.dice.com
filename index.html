@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>On top dice</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* CSS SAMA SEPERTI SEBELUMNYA */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #000; background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.03) 0%, transparent 100%); color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding-bottom: 80px; }
+        .header-logo { width: 100%; padding: 20px; display: flex; justify-content: center; }
+        .header-logo h1 { font-family: 'Fredoka One', cursive; font-size: 40px; color: #ffcc00; text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 5px 15px rgba(255, 204, 0, 0.5); letter-spacing: 2px; text-transform: uppercase; }
+        .main-wrapper { display: flex; gap: 20px; width: 100%; max-width: 1000px; padding: 0 15px; justify-content: center; align-items: flex-start; }
+        .game-column { flex: 1; max-width: 500px; background-color: #0a0a0a; border: 2px solid #333; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 15px; position: relative; overflow: hidden; }
+        .good-luck-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+        .good-luck-overlay.active { opacity: 1; pointer-events: all; }
+        .good-luck-text { font-family: 'Fredoka One', cursive; font-size: 36px; color: #fff; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 20px rgba(255,255,255,0.5); margin-bottom: 30px; letter-spacing: 2px; animation: pulse 1s infinite alternate; }
+        @keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+        .loading-dice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; max-width: 300px; }
+        .loading-dice { width: 70px; height: 70px; background-color: #e0e0e0; border-radius: 15px; border: 4px solid #fff; display: flex; justify-content: center; align-items: center; box-shadow: 0 5px 15px rgba(0,0,0,0.8); animation: shake 0.5s infinite; }
+        .loading-dice .dice-dot { width: 15px; height: 15px; background-color: #fff; border-radius: 50%; box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-5deg); } 20% { transform: translate(-3px, 0px) rotate(5deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(5deg); } 50% { transform: translate(-1px, 2px) rotate(-5deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-5deg); } 80% { transform: translate(-1px, -1px) rotate(5deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-5deg); } }
+        .title-text { font-family: 'Fredoka One', cursive; font-size: 22px; text-align: center; color: #fff; text-shadow: 2px 2px 0 #000; letter-spacing: 1px; }
+        .dropdown-row { display: flex; justify-content: space-between; gap: 10px; }
+        .dropdown-btn { flex: 1; background-color: #fff; color: #000; border: 2px solid #333; border-radius: 10px; padding: 12px 10px; font-weight: 800; font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 0 #999; }
+        .dropdown-btn i { font-size: 12px; }
+        .dice-display { display: flex; justify-content: center; gap: 10px; padding: 20px 0; flex-wrap: wrap; min-height: 100px; }
+        .dice-box { width: 60px; height: 60px; border-radius: 12px; border: 3px solid #fff; display: flex; justify-content: center; align-items: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); transition: all 0.3s; }
+        .dice-dot { width: 12px; height: 12px; background-color: #fff; border-radius: 50%; }
+        .history-dice { width: 35px; height: 35px; border-radius: 8px; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; }
+        .history-dice .dice-dot { width: 8px; height: 8px; }
+        .color-purple { background-color: #800080; } .color-red { background-color: #e00000; } .color-green { background-color: #008000; } .color-orange { background-color: #ffa500; } .color-blue { background-color: #0000ff; } .color-yellow { background-color: #ffff00; }
+        .id-verify { text-align: center; font-weight: 800; font-size: 14px; margin-bottom: 5px; }
+        .id-verify a { color: #fff; text-decoration: underline; }
+        .roll-btn { background: linear-gradient(180deg, #ffea00 0%, #ff9900 100%); color: #000; font-family: 'Fredoka One', cursive; font-size: 26px; text-align: center; padding: 15px; border: 3px solid #333; border-radius: 12px; cursor: pointer; text-transform: uppercase; box-shadow: 0 6px 0 #b36b00; transition: all 0.1s; width: 100%; }
+        .roll-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #b36b00; }
+        .info-text { background-color: #fff; color: #000; padding: 15px; border-radius: 10px; font-size: 13px; text-align: center; font-weight: 600; border: 2px solid #333; }
+        .info-text a { color: #4a4aff; text-decoration: underline; }
+        .stats-area { background-color: #111; border: 1px solid #333; border-radius: 10px; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .char-box { width: 50px; height: 50px; background-color: #333; border-radius: 5px; display: flex; justify-content: center; align-items: center; font-size: 24px; }
+        .big-stat { font-size: 40px; font-weight: 900; color: #fff; }
+        .bonus-list { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 800; color: #10b981; text-align: right; }
+        .bottom-stats { display: flex; gap: 10px; }
+        .stat-pill { flex: 1; background-color: #111; border: 1px solid #333; border-radius: 20px; padding: 10px; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; }
+        .stat-pill span { color: #10b981; }
+        .goal-box { border: 1px solid #333; border-radius: 10px; padding: 15px; background-color: #0a0a0a; }
+        .goal-header { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
+        .progress-bg { width: 100%; height: 8px; background-color: #222; border-radius: 4px; margin-bottom: 8px; overflow: hidden; }
+        .progress-fill { width: 15%; height: 100%; background-color: #10b981; border-radius: 4px; }
+        .goal-footer { display: flex; justify-content: space-between; font-size: 10px; color: #888; font-weight: 600; }
+        .history-section { margin-top: 10px; }
+        .history-title { text-align: center; font-weight: 800; font-size: 14px; margin-bottom: 10px; color: #fff; letter-spacing: 1px; }
+        .history-container { display: flex; flex-direction: column; gap: 8px; }
+        .history-row { display: flex; justify-content: space-between; align-items: center; background-color: #111; border: 1px solid #333; border-radius: 10px; padding: 10px 15px; }
+        .history-row:first-child { border-color: #ffcc00; background-color: #1a1500; }
+        .history-dice-group { display: flex; gap: 5px; }
+        .history-label { font-size: 11px; font-weight: 800; color: #ffcc00; text-transform: uppercase; }
+        .history-row:nth-child(n+6) { display: none; }
+        .right-column { width: 300px; display: flex; flex-direction: column; gap: 15px; display: none; }
+        @media (min-width: 768px) { .right-column { display: flex; } }
+        .streamer-card { background-color: #0a0a0a; border: 2px solid #e0e0e0; border-radius: 15px; padding: 15px; }
+        .streamer-title { font-family: 'Fredoka One', cursive; font-size: 18px; text-align: center; margin-bottom: 15px; color: #fff; }
+        .streamer-inner { background-color: #1a1a1a; border: 1px solid #333; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 10px; }
+        .streamer-avatar { width: 40px; height: 40px; border-radius: 50%; background-color: #333; display: flex; justify-content: center; align-items: center; }
+        .streamer-info h4 { font-size: 14px; font-weight: 800; }
+        .streamer-info p { font-size: 12px; color: #888; }
+        .verified-badge { color: #ffcc00; font-size: 16px; margin-left: auto; }
+        .blur-btn { background-color: #222; color: #fff; border: 1px solid #444; padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; text-align: center; font-size: 14px; }
+        .info-sections { width: 100%; max-width: 800px; padding: 20px 15px; display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+        .info-card { background-color: #0a0a0a; border: 1px solid #333; border-radius: 15px; padding: 25px; text-align: center; }
+        .info-card h2 { font-family: 'Fredoka One', cursive; font-size: 20px; margin-bottom: 15px; color: #fff; letter-spacing: 1px; }
+        .info-card p { font-size: 14px; color: #aaa; line-height: 1.6; margin-bottom: 15px; }
+        .color-list span { font-weight: 800; margin: 0 2px; }
+        .c-red { color: #e00000; } .c-orange { color: #ffa500; } .c-yellow { color: #ffff00; } .c-green { color: #00ff00; } .c-blue { color: #0000ff; } .c-purple { color: #800080; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #111; border-top: 1px solid #333; display: flex; justify-content: center; gap: 10px; padding: 15px; z-index: 100; }
+        .nav-btn { padding: 10px 20px; border-radius: 10px; font-weight: 800; font-size: 13px; text-decoration: none; color: #fff; border: none; cursor: pointer; }
+        .btn-vip { background-color: #ffcc00; color: #000; border: 2px solid #fff; }
+        .btn-tiktok { background: linear-gradient(45deg, #00f2fe, #fe0979); }
+        .btn-discord { background: #5865F2; }
+        .nav-toggle { background: #333; width: 40px; display: flex; justify-content: center; align-items: center; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 1000; }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal-content { background-color: #fff; color: #000; width: 90%; max-width: 350px; border-radius: 15px; padding: 20px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { font-size: 22px; font-weight: 800; margin-bottom: 15px; }
+        .modal-option { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eee; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .modal-option:last-child { border-bottom: none; }
+        .modal-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #666; display: flex; justify-content: center; align-items: center; }
+        .modal-option.selected .modal-radio { border-color: #3b82f6; }
+        .modal-option.selected .modal-radio::after { content: ''; width: 12px; height: 12px; background-color: #3b82f6; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+    <div class="header-logo">
+        <h1>ON TOP DICE</h1>
+    </div>
+
+    <div class="main-wrapper">
+        
+        <div class="game-column">
+            
+            <div class="good-luck-overlay" id="goodLuckOverlay">
+                <div class="good-luck-text">GOOD LUCK :)</div>
+                <div class="loading-dice-row" id="loadingDiceContainer"></div>
+            </div>
+
+            <div class="title-text">ROLL COLORED DICE</div>
+
+            <div class="dropdown-row">
+                <div class="dropdown-btn" onclick="openModal('diceModal')">
+                    <span id="dice-count-display">4 DICE</span> <i>▼</i>
+                </div>
+                <div class="dropdown-btn" onclick="openModal('typeModal')">
+                    <span>COLOR DIC</span> <i>▼</i>
+                </div>
+                <div class="dropdown-btn" onclick="openModal('themeModal')">
+                    <span id="theme-display">BLACK</span> <i>▼</i>
+                </div>
+            </div>
+
+            <div class="dice-display" id="dice-container"></div>
+
+            <div class="id-verify">
+                ID: JYEDW997BX - <a href="#">Verify</a>
+            </div>
+
+            <button class="roll-btn" onclick="rollDice()">ROLL AGAIN !</button>
+
+            <div class="info-text">
+                All previous VIP streamers have been removed as part of a fresh start. To apply for VIP, join our <a href="#">Discord server</a>.
+            </div>
+
+            <div class="stats-area">
+                <div class="char-box">🧑‍🌾</div>
+                <div class="big-stat">+0</div>
+                <div class="bonus-list">
+                    <div>+1</div>
+                    <div>+0.25</div>
+                    <div>+5</div>
+                    <div>+10</div>
+                </div>
+            </div>
+
+            <div class="bottom-stats">
+                <div class="stat-pill">🎲 Rolls Today: <span id="rolls-today">0</span></div>
+                <div class="stat-pill">🟢 Users Online: <span>222</span></div>
+            </div>
+
+            <div class="goal-box">
+                <div class="goal-header">
+                    <span>Goal: 500,000 Dice Rolled</span>
+                    <span>15%</span>
+                </div>
+                <div class="progress-bg">
+                    <div class="progress-fill"></div>
+                </div>
+                <div class="goal-footer">
+                    <span>Every 30 seconds / 24 hours until reset</span>
+                    <span>Total World Rolls: 76,488 / 500,000</span>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <div class="history-title">LAST 25 ROLLS</div>
+                <div class="history-container" id="historyContainer">
+                    <!-- History akan di-generate oleh JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <div class="right-column">
+            <div class="streamer-card">
+                <div class="streamer-title">OUR TOP STREAMERS</div>
+                <div class="streamer-inner">
+                    <div class="streamer-avatar">🧑‍🚀</div>
+                    <div class="streamer-info">
+                        <h4>Sharkboi StudiosYT</h4>
+                        <p>@sharkboistudios</p>
+                    </div>
+                    <div class="verified-badge">✔</div>
+                </div>
+            </div>
+            <button class="blur-btn">BLUR OFF</button>
+        </div>
+
+    </div>
+
+    <div class="info-sections">
+        <div class="info-card">
+            <h2>HOW DOES ON TOP DICE WORK?</h2>
+            <p>On Top Dice powers custom digital dice rolls driven by an unbiased randomization engine that gives every color an identical chance of landing.</p>
+            <p>Compromise your game setup by rolling anywhere from 1 to 100 dice at once. Each 6-sided die features six vibrant colors:</p>
+            <div class="color-list">
+                <span class="c-red">Red,</span>
+                <span class="c-orange">Orange,</span>
+                <span class="c-yellow">Yellow,</span>
+                <span class="c-green">Green,</span>
+                <span class="c-blue">Blue</span> and
+                <span class="c-purple">Purple.</span>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <h2>HOW DOES THE RANDOMIZATION WORK?</h2>
+            <p>To guarantee 100% fair and completely unpredictable results, On Top Dice uses a Cryptographically Secure Pseudo-Random Number Generator (CSPRNG). This means our algorithm is mathematically proven to be completely random, giving every color the exact same probability of landing on every single roll.</p>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn btn-vip">VIP LOUNGE</button>
+        <button class="nav-btn btn-tiktok">OUR TIKTOK</button>
+        <button class="nav-btn btn-discord">OUR DISCORD</button>
+        <button class="nav-btn nav-toggle">☰</button>
+    </div>
+
+    <div class="modal-overlay" id="diceModal">
+        <div class="modal-content">
+            <div class="modal-header">SELECT DICE AMOUNT</div>
+            <div class="modal-option" onclick="selectDice(1)">1 DICE <div class="modal-radio"></div></div>
+            <div class="modal-option selected" onclick="selectDice(4)">4 DICE <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectDice(5)">5 DICE <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectDice(10)">10 DICE <div class="modal-radio"></div></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="typeModal">
+        <div class="modal-content">
+            <div class="modal-header">SELECT MODE</div>
+            <div class="modal-option selected" onclick="closeModal('typeModal')">COLOR DICE <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="closeModal('typeModal')">WHEEL <div class="modal-radio"></div></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="themeModal">
+        <div class="modal-content">
+            <div class="modal-header">SELECT THEME</div>
+            <div class="modal-option selected" onclick="selectTheme('BLACK', 'themeModal')">BLACK <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectTheme('BLUE', 'themeModal')">BLUE <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectTheme('GREEN', 'themeModal')">GREEN <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectTheme('YELLOW', 'themeModal')">YELLOW <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectTheme('RED', 'themeModal')">RED <div class="modal-radio"></div></div>
+            <div class="modal-option" onclick="selectTheme('PURPLE', 'themeModal')">PURPLE <div class="modal-radio"></div></div>
+        </div>
+    </div>
+
+    <script>
+        let currentDiceCount = 4;
+        let rollCount = 0;
+        const colors = ['color-purple', 'color-red', 'color-green', 'color-orange', 'color-blue', 'color-yellow'];
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        }
+
+        function playShakeSound() {
+            initAudio();
+            for(let i=0; i<8; i++) {
+                setTimeout(() => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300 + Math.random() * 200, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+                }, i * 100);
+            }
+        }
+
+        // ==========================================
+        // FUNGSI UTAMA YANG SUDAH DIUPDATE
+        // ==========================================
+        function renderDice() {
+            const container = document.getElementById('dice-container');
+            container.innerHTML = ''; 
+            
+            const currentRollResults = [];
+
+            // 1. Ambil settingan dari Admin
+            const savedData = localStorage.getItem("forcedDiceColors");
+            let forcedColors = [];
+            
+            if (savedData) {
+                forcedColors = JSON.parse(savedData);
+            }
+
+            for (let i = 0; i < currentDiceCount; i++) {
+                let diceColorClass = "";
+
+                // 2. Cek apakah ada paksaan warna dari admin untuk index ini
+                if (forcedColors.length > i && forcedColors[i] !== 'random') {
+                    diceColorClass = forcedColors[i];
+                } else {
+                    // Jika tidak, gunakan RNG normal
+                    diceColorClass = colors[Math.floor(Math.random() * colors.length)];
+                }
+
+                currentRollResults.push(diceColorClass);
+
+                const dice = document.createElement('div');
+                dice.className = 'dice-box ' + diceColorClass;
+                dice.innerHTML = '<div class="dice-dot"></div>';
+                container.appendChild(dice);
+            }
+
+            addToHistory(currentRollResults);
+
+            // 3. Hapus paksaan setelah dipakai sekali agar roll selanjutnya normal
+            if (savedData) {
+                localStorage.removeItem("forcedDiceColors");
+            }
+        }
+
+        function addToHistory(colorsArray) {
+            const historyContainer = document.getElementById('historyContainer');
+            const row = document.createElement('div');
+            row.className = 'history-row';
+
+            const diceGroup = document.createElement('div');
+            diceGroup.className = 'history-dice-group';
+
+            colorsArray.forEach(colorClass => {
+                const dice = document.createElement('div');
+                dice.className = 'history-dice ' + colorClass;
+                dice.innerHTML = '<div class="dice-dot"></div>';
+                diceGroup.appendChild(dice);
+            });
+
+            const label = document.createElement('div');
+            label.className = 'history-label';
+            label.innerText = 'LAST ROLL';
+
+            row.appendChild(diceGroup);
+            row.appendChild(label);
+            historyContainer.prepend(row);
+
+            if (historyContainer.children.length > 25) {
+                historyContainer.removeChild(historyContainer.lastChild);
+            }
+
+            const allRows = historyContainer.querySelectorAll('.history-row');
+            allRows.forEach((r, index) => {
+                if(index === 0) { r.querySelector('.history-label').style.display = 'block'; } 
+                else { r.querySelector('.history-label').style.display = 'none'; }
+            });
+        }
+
+        function rollDice() {
+            playShakeSound();
+
+            const loadingContainer = document.getElementById('loadingDiceContainer');
+            loadingContainer.innerHTML = '';
+            for(let i = 0; i < currentDiceCount; i++) {
+                const ld = document.createElement('div');
+                ld.className = 'loading-dice';
+                ld.style.animationDelay = (Math.random() * 0.5) + 's';
+                ld.innerHTML = '<div class="dice-dot"></div>';
+                loadingContainer.appendChild(ld);
+            }
+
+            const overlay = document.getElementById('goodLuckOverlay');
+            overlay.classList.add('active');
+
+            rollCount++;
+            document.getElementById('rolls-today').innerText = rollCount;
+
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                renderDice(); 
+            }, 1500); 
+        }
+
+        function openModal(modalId) { document.getElementById(modalId).classList.add('active'); }
+        function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
+
+        function selectDice(amount) {
+            currentDiceCount = amount;
+            document.getElementById('dice-count-display').innerText = amount + ' DICE';
+            const options = document.querySelectorAll('#diceModal .modal-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            renderDice();
+            closeModal('diceModal');
+        }
+
+        function selectTheme(themeName, modalId) {
+            document.getElementById('theme-display').innerText = themeName;
+            const options = document.querySelectorAll('#' + modalId + ' .modal-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            closeModal(modalId);
+        }
+
+        renderDice();
+    </script>
+</body>
+</html>
